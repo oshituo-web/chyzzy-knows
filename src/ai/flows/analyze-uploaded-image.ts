@@ -20,7 +20,8 @@ const AnalyzeUploadedImageInputSchema = z.object({
 });
 export type AnalyzeUploadedImageInput = z.infer<typeof AnalyzeUploadedImageInputSchema>;
 
-const AnalyzeUploadedImageOutputSchema = z.object({
+const OrganismSchema = z.object({
+  subjectType: z.literal('organism').describe('The type of subject identified.'),
   commonName: z.string().describe('The most widely known name of the subject.'),
   scientificName: z.string().describe('The binomial nomenclature of the subject (e.g., Panthera leo).'),
   family: z.string().describe('The family of the subject (e.g., Felidae).'),
@@ -29,6 +30,29 @@ const AnalyzeUploadedImageOutputSchema = z.object({
   usesSignificance: z.string().describe('The role of the subject in ecosystems, human uses, or cultural significance. N/A if not applicable.'),
   interestingFact: z.string().describe('A fun, little-known fact about the subject.'),
 });
+
+const CarSchema = z.object({
+  subjectType: z.literal('car').describe('The type of subject identified.'),
+  commonName: z.string().describe('The make and model of the car (e.g., Ford Mustang).'),
+  keyFeatures: z.array(z.string()).describe('A list of 3-5 distinct characteristics of the car.'),
+  interestingFact: z.string().describe('A fun, little-known fact about the car.'),
+});
+
+const HumanSchema = z.object({
+  subjectType: z.literal('human').describe('The type of subject identified.'),
+  commonName: z.literal('Human').describe('The common name for the subject.'),
+  keyFeatures: z.array(z.string()).describe('A list of 3-5 general observations about the person or people in the image (e.g., "Wearing a hat", "Smiling"). Do not guess names or identities.'),
+  interestingFact: z.string().describe('A general interesting fact about humans.'),
+});
+
+const OtherSchema = z.object({
+  subjectType: z.literal('other').describe('The type of subject identified.'),
+  commonName: z.string().describe('A name or description of the subject.'),
+  keyFeatures: z.array(z.string()).describe('A list of 3-5 distinct characteristics of the subject.'),
+  interestingFact: z.string().describe('An interesting fact about the subject.'),
+});
+
+const AnalyzeUploadedImageOutputSchema = z.union([OrganismSchema, CarSchema, HumanSchema, OtherSchema]);
 export type AnalyzeUploadedImageOutput = z.infer<typeof AnalyzeUploadedImageOutputSchema>;
 
 export async function analyzeUploadedImage(input: AnalyzeUploadedImageInput): Promise<AnalyzeUploadedImageOutput> {
@@ -39,15 +63,12 @@ const analyzeUploadedImagePrompt = ai.definePrompt({
   name: 'analyzeUploadedImagePrompt',
   input: {schema: AnalyzeUploadedImageInputSchema},
   output: {schema: AnalyzeUploadedImageOutputSchema},
-  prompt: `Identify the primary subject in this image. If it is a plant, animal, insect, or fish, provide the following details in a structured format:
+  prompt: `You are an expert at identifying subjects in an image. Determine the primary subject and its type: 'organism' (plant, animal, insect, fish), 'car', 'human', or 'other'.
 
-Common Name: (The most widely known name)
-Scientific Name: (Binomial nomenclature, e.g., Panthera leo)
-Family: (e.g., Felidae)
-Species: (e.g., P. leo)
-Key Features: (A bulleted list of 3-5 distinct characteristics, e.g., \"Large muscular body,\" \"Loud roar,\" \"Tufted tail\")
-Uses/Significance: (Where applicable, describe its role in ecosystems, human uses for plants, cultural significance, etc. If not applicable, state 'N/A'.)
-Interesting Fact: (A fun, little-known fact about the organism.)
+- If the subject is an 'organism', provide its common name, scientific name, family, species, 3-5 key features, its uses/significance, and an interesting fact.
+- If the subject is a 'car', provide its make and model as the common name, 3-5 key features, and an interesting fact.
+- If the subject is a 'human', provide "Human" as the common name, 3-5 general and respectful observations as key features (e.g., "wearing glasses", "smiling"), and a general interesting fact about humans. Do not identify or name people.
+- If the subject is 'other', provide a descriptive name, 3-5 key features, and an interesting fact.
 
 Image: {{media url=imageDataUri}}`,
 });

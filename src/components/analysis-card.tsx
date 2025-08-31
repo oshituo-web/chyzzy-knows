@@ -13,21 +13,22 @@ interface AnalysisCardProps {
   analysis: AnalyzeUploadedImageOutput;
 }
 
+const createTextToRead = (analysis: AnalyzeUploadedImageOutput) => {
+  let text = `It looks like you've found a ${analysis.commonName}. Here are some details. Key Features: ${analysis.keyFeatures.join(', ')}. `;
+  if (analysis.subjectType === 'organism') {
+    text += `Scientific name: ${analysis.scientificName}. Family: ${analysis.family}. Species: ${analysis.species}. Uses and Significance: ${analysis.usesSignificance}. `;
+  }
+  text += `Interesting Fact: ${analysis.interestingFact}.`;
+  return text;
+};
+
 export function AnalysisCard({ analysis }: AnalysisCardProps) {
   const [isPreparingAudio, setIsPreparingAudio] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const { toast } = useToast();
 
-  const textToRead = `
-    It looks like you've found a ${analysis.commonName}.
-    Scientific name: ${analysis.scientificName}.
-    Family: ${analysis.family}.
-    Species: ${analysis.species}.
-    Key Features: ${analysis.keyFeatures.join(', ')}.
-    Uses and Significance: ${analysis.usesSignificance}.
-    Interesting Fact: ${analysis.interestingFact}.
-  `;
+  const textToRead = createTextToRead(analysis);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -88,18 +89,19 @@ export function AnalysisCard({ analysis }: AnalysisCardProps) {
         </strong>
         ! Here's what I know:
       </p>
-      
-      <div className="space-y-2 rounded-lg border bg-background/50 p-3">
-        <p>
-          <strong className="font-semibold">Scientific Name:</strong>{' '}
-          <em className="text-muted-foreground">{analysis.scientificName}</em>
-        </p>
-        <div className="flex flex-wrap gap-2">
-           <Badge variant="secondary">Family: {analysis.family}</Badge>
-           <Badge variant="secondary">Species: {analysis.species}</Badge>
-        </div>
-      </div>
 
+      {analysis.subjectType === 'organism' && (
+        <div className="space-y-2 rounded-lg border bg-background/50 p-3">
+          <p>
+            <strong className="font-semibold">Scientific Name:</strong>{' '}
+            <em className="text-muted-foreground">{analysis.scientificName}</em>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="secondary">Family: {analysis.family}</Badge>
+            <Badge variant="secondary">Species: {analysis.species}</Badge>
+          </div>
+        </div>
+      )}
 
       <div>
         <h4 className="font-semibold">Key Features:</h4>
@@ -109,15 +111,18 @@ export function AnalysisCard({ analysis }: AnalysisCardProps) {
           ))}
         </ul>
       </div>
-      
+
       <Separator />
 
-      <div>
-        <h4 className="font-semibold">Uses/Significance:</h4>
-        <p className="mt-1 text-muted-foreground">{analysis.usesSignificance}</p>
-      </div>
-      
-      <Separator />
+      {analysis.subjectType === 'organism' && (
+        <>
+          <div>
+            <h4 className="font-semibold">Uses/Significance:</h4>
+            <p className="mt-1 text-muted-foreground">{analysis.usesSignificance}</p>
+          </div>
+          <Separator />
+        </>
+      )}
 
       <div>
         <h4 className="font-semibold">Interesting Fact:</h4>
