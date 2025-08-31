@@ -65,17 +65,21 @@ export default function Home() {
 
       try {
         const result = await analyzeImageAction({ imageDataUri: dataUri });
-        
-        const textToRead = createTextToRead(result.analysis);
-        const { audioDataUri } = await readAloudAction({ textToRead });
-
+        const botMessageId = crypto.randomUUID();
         const botMessage: Message = {
-          id: crypto.randomUUID(),
+          id: botMessageId,
           type: 'bot',
           content: result.analysis,
-          audioDataUri,
         };
         setMessages((prev) => [...prev.slice(0, -1), botMessage]);
+
+        const textToRead = createTextToRead(result.analysis);
+        const { audioDataUri } = await readAloudAction({ textToRead });
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === botMessageId ? { ...m, audioDataUri } : m
+          )
+        );
       } catch (error) {
         console.error(error);
         toast({
@@ -114,15 +118,19 @@ export default function Home() {
 
     try {
       const { response } = await chatWithBotAction({ query });
-      const { audioDataUri } = await readAloudAction({ textToRead: response });
-      
+      const botMessageId = crypto.randomUUID();
+
       const botMessage: Message = {
-        id: crypto.randomUUID(),
+        id: botMessageId,
         type: 'bot',
         content: response,
-        audioDataUri,
       };
       setMessages((prev) => [...prev.slice(0, -1), botMessage]);
+
+      const { audioDataUri } = await readAloudAction({ textToRead: response });
+      setMessages((prev) =>
+        prev.map((m) => (m.id === botMessageId ? { ...m, audioDataUri } : m))
+      );
     } catch (error) {
       console.error(error);
       toast({
