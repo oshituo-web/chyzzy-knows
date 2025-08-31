@@ -9,7 +9,7 @@ export type UserMessage = {
 export type BotMessage = {
   id: string;
   type: 'bot';
-  content: AnalyzeUploadedImageOutput | string; // Analysis object or a simple string
+  content: AnalyzeUploadedImageOutput['analysis'] | string; // Analysis object or a simple string
 };
 
 export type LoadingMessage = {

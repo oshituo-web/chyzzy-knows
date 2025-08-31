@@ -52,7 +52,9 @@ const OtherSchema = z.object({
   interestingFact: z.string().describe('An interesting fact about the subject.'),
 });
 
-const AnalyzeUploadedImageOutputSchema = z.union([OrganismSchema, CarSchema, HumanSchema, OtherSchema]);
+const AnalyzeUploadedImageOutputSchema = z.object({
+  analysis: z.union([OrganismSchema, CarSchema, HumanSchema, OtherSchema])
+});
 export type AnalyzeUploadedImageOutput = z.infer<typeof AnalyzeUploadedImageOutputSchema>;
 
 export async function analyzeUploadedImage(input: AnalyzeUploadedImageInput): Promise<AnalyzeUploadedImageOutput> {
@@ -63,13 +65,16 @@ const analyzeUploadedImagePrompt = ai.definePrompt({
   name: 'analyzeUploadedImagePrompt',
   input: {schema: AnalyzeUploadedImageInputSchema},
   output: {schema: AnalyzeUploadedImageOutputSchema},
-  prompt: `You are an expert at identifying subjects in an image. Determine the primary subject and its type: 'organism' (plant, animal, insect, fish), 'car', 'human', or 'other'.
+  prompt: `You are an expert at identifying subjects in an image. Your task is to analyze the provided image and determine the primary subject.
 
-- If the subject is an 'organism', provide its common name, scientific name, family, species, 3-5 key features, its uses/significance, and an interesting fact.
-- If the subject is a 'car', provide its make and model as the common name, 3-5 key features, and an interesting fact.
-- If the subject is a 'human', provide "Human" as the common name, 3-5 general and respectful observations as key features (e.g., "wearing glasses", "smiling"), and a general interesting fact about humans. Do not identify or name people.
-- If the subject is 'other', provide a descriptive name, 3-5 key features, and an interesting fact.
+Based on the subject, you will format your response into one of the following categories: 'organism' (for plants, animals, insects, fish, etc.), 'car', 'human', or 'other'.
 
+- If the subject is an 'organism', provide its common name, scientific name, family, species, a list of 3-5 key features, its uses or significance, and one interesting fact.
+- If the subject is a 'car', identify its make and model as the common name, provide 3-5 key features, and one interesting fact.
+- If the subject is a 'human', use "Human" as the common name, list 3-5 general and respectful observations as key features (e.g., "wearing glasses," "smiling"), and provide a general interesting fact about humans. Do not attempt to identify, name, or make assumptions about the person.
+- If the subject does not fit into the above categories, classify it as 'other' and provide a descriptive name, 3-5 key features, and an interesting fact.
+
+Analyze the following image:
 Image: {{media url=imageDataUri}}`,
 });
 

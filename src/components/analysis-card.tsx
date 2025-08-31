@@ -10,10 +10,10 @@ import { Badge } from './ui/badge';
 import { Separator } from './ui/separator';
 
 interface AnalysisCardProps {
-  analysis: AnalyzeUploadedImageOutput;
+  analysis: AnalyzeUploadedImageOutput['analysis'];
 }
 
-const createTextToRead = (analysis: AnalyzeUploadedImageOutput) => {
+const createTextToRead = (analysis: AnalyzeUploadedImageOutput['analysis']) => {
   let text = `It looks like you've found a ${analysis.commonName}. Here are some details. Key Features: ${analysis.keyFeatures.join(', ')}. `;
   if (analysis.subjectType === 'organism') {
     text += `Scientific name: ${analysis.scientificName}. Family: ${analysis.family}. Species: ${analysis.species}. Uses and Significance: ${analysis.usesSignificance}. `;

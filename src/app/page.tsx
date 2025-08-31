@@ -10,8 +10,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AnalysisCard } from '@/components/analysis-card';
-import { ImageUploader } from '@/components/image-uploader';
 import type { AnalyzeUploadedImageOutput } from '@/ai/flows/analyze-uploaded-image';
+import { ImageUploader } from '@/components/image-uploader';
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([
@@ -60,7 +60,7 @@ export default function Home() {
         const botMessage: Message = {
           id: crypto.randomUUID(),
           type: 'bot',
-          content: result,
+          content: result.analysis,
         };
         setMessages((prev) => [...prev.slice(0, -1), botMessage]);
       } catch (error) {
@@ -136,7 +136,7 @@ export default function Home() {
                         ) : (
                           <AnalysisCard
                             analysis={
-                              message.content as AnalyzeUploadedImageOutput
+                              message.content as AnalyzeUploadedImageOutput['analysis']
                             }
                           />
                         )}
