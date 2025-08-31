@@ -1,20 +1,19 @@
 'use client';
 
-import { useState, useRef, type DragEvent, type ChangeEvent } from 'react';
-import { UploadCloud, Loader2 } from 'lucide-react';
+import { useRef, type DragEvent, type ChangeEvent, type ReactNode } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 
 interface ImageUploaderProps {
   onImageSelect: (file: File) => void;
   disabled?: boolean;
+  children: ReactNode;
+  className?: string;
 }
 
 const SUPPORTED_FORMATS = ['image/jpeg', 'image/png', 'image/webp'];
 
-export function ImageUploader({ onImageSelect, disabled }: ImageUploaderProps) {
-  const [isDragOver, setIsDragOver] = useState(false);
+export function ImageUploader({ onImageSelect, disabled, children, className }: ImageUploaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -33,13 +32,11 @@ export function ImageUploader({ onImageSelect, disabled }: ImageUploaderProps) {
   const handleDragEnter = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!disabled) setIsDragOver(true);
   };
 
   const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsDragOver(false);
   };
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
@@ -50,7 +47,6 @@ export function ImageUploader({ onImageSelect, disabled }: ImageUploaderProps) {
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsDragOver(false);
     if (disabled) return;
 
     const file = e.dataTransfer.files?.[0];
@@ -63,6 +59,10 @@ export function ImageUploader({ onImageSelect, disabled }: ImageUploaderProps) {
     const file = e.target.files?.[0];
     if (file && handleFileValidation(file)) {
       onImageSelect(file);
+    }
+    // Reset file input to allow uploading the same file again
+    if(e.target) {
+        e.target.value = '';
     }
   };
 
@@ -79,14 +79,7 @@ export function ImageUploader({ onImageSelect, disabled }: ImageUploaderProps) {
       onDragOver={handleDragOver}
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
-      className={cn(
-        'relative flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border p-8 text-center transition-colors duration-200',
-        {
-          'border-primary bg-primary/10': isDragOver && !disabled,
-          'cursor-not-allowed opacity-50': disabled,
-          'hover:border-primary/80 hover:bg-accent/50': !disabled,
-        }
-      )}
+      className={cn('relative cursor-pointer', className)}
     >
       <input
         type="file"
@@ -96,17 +89,7 @@ export function ImageUploader({ onImageSelect, disabled }: ImageUploaderProps) {
         accept={SUPPORTED_FORMATS.join(',')}
         disabled={disabled}
       />
-      {disabled ? (
-        <Loader2 className="h-10 w-10 animate-spin text-muted-foreground" />
-      ) : (
-        <UploadCloud className="h-10 w-10 text-muted-foreground" />
-      )}
-      <p className="mt-4 text-lg font-semibold">
-        {disabled ? 'Analyzing...' : 'Upload an Image'}
-      </p>
-      <p className="text-sm text-muted-foreground">
-        Drag & drop or click to select a file (JPEG, PNG, WEBP)
-      </p>
+      {children}
     </div>
   );
 }
