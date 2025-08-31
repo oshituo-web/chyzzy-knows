@@ -14,13 +14,18 @@ interface AnalysisCardProps {
 }
 
 const createTextToRead = (analysis: AnalyzeUploadedImageOutput['analysis']) => {
-  let text = `It looks like you've found a ${analysis.commonName}. Here are some details. Key Features: ${analysis.keyFeatures.join(', ')}. `;
-  if (analysis.subjectType === 'organism') {
-    text += `Scientific name: ${analysis.scientificName}. Family: ${analysis.family}. Species: ${analysis.species}. Uses and Significance: ${analysis.usesSignificance}. `;
+  let text = `It looks like you\'ve found a ${analysis.commonName}. `;
+  if ('scientificName' in analysis) {
+     text += `Its scientific name is ${analysis.scientificName}. `;
   }
-  text += `Interesting Fact: ${analysis.interestingFact}.`;
+  text += `Here are some key features: ${analysis.keyFeatures.join(', ')}. `;
+  if ('usesSignificance' in analysis && analysis.usesSignificance !== 'N/A') {
+    text += `Uses and Significance: ${analysis.usesSignificance}. `;
+  }
+  text += `Here is an interesting fact: ${analysis.interestingFact}.`;
   return text;
 };
+
 
 export function AnalysisCard({ analysis }: AnalysisCardProps) {
   const [isPreparingAudio, setIsPreparingAudio] = useState(false);
@@ -50,14 +55,12 @@ export function AnalysisCard({ analysis }: AnalysisCardProps) {
   }, []);
 
   const handleToggleReadAloud = async () => {
-    if (!audioRef.current) return;
-
     if (isPlaying) {
-      audioRef.current.pause();
+      audioRef.current?.pause();
       return;
     }
 
-    if (audioRef.current.src) {
+    if (audioRef.current?.src) {
       audioRef.current.play();
       return;
     }
@@ -65,8 +68,10 @@ export function AnalysisCard({ analysis }: AnalysisCardProps) {
     setIsPreparingAudio(true);
     try {
       const { audioDataUri } = await readAloudAction({ textToRead });
-      audioRef.current.src = audioDataUri;
-      audioRef.current.play();
+      if (audioRef.current) {
+        audioRef.current.src = audioDataUri;
+        audioRef.current.play();
+      }
     } catch (error) {
       console.error(error);
       toast({
@@ -89,19 +94,20 @@ export function AnalysisCard({ analysis }: AnalysisCardProps) {
         </strong>
         ! Here's what I know:
       </p>
-
-      {analysis.subjectType === 'organism' && (
-        <div className="space-y-2 rounded-lg border bg-background/50 p-3">
-          <p>
-            <strong className="font-semibold">Scientific Name:</strong>{' '}
-            <em className="text-muted-foreground">{analysis.scientificName}</em>
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="secondary">Family: {analysis.family}</Badge>
-            <Badge variant="secondary">Species: {analysis.species}</Badge>
-          </div>
-        </div>
+      
+      {'scientificName' in analysis && (
+         <div className="space-y-2 rounded-lg border bg-background/50 p-3">
+         <p>
+           <strong className="font-semibold">Scientific Name:</strong>{' '}
+           <em className="text-muted-foreground">{analysis.scientificName}</em>
+         </p>
+         <div className="flex flex-wrap gap-2">
+           <Badge variant="secondary">Family: {analysis.family}</Badge>
+           <Badge variant="secondary">Species: {analysis.species}</Badge>
+         </div>
+       </div>
       )}
+
 
       <div>
         <h4 className="font-semibold">Key Features:</h4>
@@ -113,8 +119,8 @@ export function AnalysisCard({ analysis }: AnalysisCardProps) {
       </div>
 
       <Separator />
-
-      {analysis.subjectType === 'organism' && analysis.usesSignificance && (
+      
+      {'usesSignificance' in analysis && analysis.usesSignificance && analysis.usesSignificance !== 'N/A' && (
         <>
           <div>
             <h4 className="font-semibold">Uses/Significance:</h4>
@@ -124,13 +130,14 @@ export function AnalysisCard({ analysis }: AnalysisCardProps) {
         </>
       )}
 
+
       <div>
         <h4 className="font-semibold">Interesting Fact:</h4>
         <p className="mt-1 text-muted-foreground">{analysis.interestingFact}</p>
       </div>
 
       <div className="pt-2">
-        <Button onClick={handleToggleReadAloud} size="sm" variant="outline">
+        <Button onClick={handleToggleReadAloud} size="sm" variant="outline" disabled={isPreparingAudio}>
           {isPreparingAudio ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : isPlaying ? (

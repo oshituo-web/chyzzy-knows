@@ -8,7 +8,6 @@ import { useToast } from '@/hooks/use-toast';
 import { analyzeImageAction } from '@/app/actions';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Skeleton } from '@/components/ui/skeleton';
 import { AnalysisCard } from '@/components/analysis-card';
 import type { AnalyzeUploadedImageOutput } from '@/ai/flows/analyze-uploaded-image';
 import { ImageUploader } from '@/components/image-uploader';
@@ -19,7 +18,7 @@ export default function Home() {
       id: 'init',
       type: 'bot',
       content:
-        "Hello! I'm ChyzzyKnows. Upload an image of a plant, animal, or insect, and I'll tell you about it.",
+        "Hello! I'm chyzzyimagerecog. Upload an image of a plant, animal, or insect, and I'll tell you about it.",
     },
   ]);
   const [isLoading, setIsLoading] = useState(false);
@@ -83,7 +82,7 @@ export default function Home() {
     <div className="flex h-screen flex-col">
       <header className="border-b bg-card p-4 shadow-sm">
         <h1 className="text-center text-2xl font-bold tracking-tight text-primary">
-          ChyzzyKnows
+          chyzzyimagerecog
         </h1>
       </header>
 

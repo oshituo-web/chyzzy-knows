@@ -4,9 +4,9 @@ import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'ChyzzyKnows - AI Organism Identifier',
+  title: 'chyzzyimagerecog - AI Organism Identifier',
   description:
-    "Upload an image and let our AI chatbot identify any living organism for you.",
+    'Upload an image and let our AI chatbot identify any living organism for you.',
 };
 
 export default function RootLayout({

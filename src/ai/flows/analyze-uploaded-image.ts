@@ -1,5 +1,4 @@
 'use server';
-
 /**
  * @fileOverview Image analysis flow that identifies the subject of an uploaded image and provides detailed information.
  *
@@ -21,39 +20,23 @@ const AnalyzeUploadedImageInputSchema = z.object({
 export type AnalyzeUploadedImageInput = z.infer<typeof AnalyzeUploadedImageInputSchema>;
 
 const OrganismSchema = z.object({
-  subjectType: z.literal('organism').describe('The type of subject identified.'),
   commonName: z.string().describe('The most widely known name of the subject.'),
   scientificName: z.string().describe('The binomial nomenclature of the subject (e.g., Panthera leo).'),
   family: z.string().describe('The family of the subject (e.g., Felidae).'),
   species: z.string().describe('The species of the subject (e.g., P. leo).'),
   keyFeatures: z.array(z.string()).describe('A list of 3-5 distinct characteristics of the subject.'),
-  usesSignificance: z.string().describe('The role of the subject in ecosystems, human uses, or cultural significance. N/A if not applicable.'),
+  usesSignificance: z.string().describe("The role of the subject in ecosystems, human uses, or cultural significance. Should be 'N/A' if not applicable."),
   interestingFact: z.string().describe('A fun, little-known fact about the subject.'),
 });
 
-const CarSchema = z.object({
-  subjectType: z.literal('car').describe('The type of subject identified.'),
-  commonName: z.string().describe('The make and model of the car (e.g., Ford Mustang).'),
-  keyFeatures: z.array(z.string()).describe('A list of 3-5 distinct characteristics of the car.'),
-  interestingFact: z.string().describe('A fun, little-known fact about the car.'),
-});
-
-const HumanSchema = z.object({
-  subjectType: z.literal('human').describe('The type of subject identified.'),
-  commonName: z.literal('Human').describe('The common name for the subject.'),
-  keyFeatures: z.array(z.string()).describe('A list of 3-5 general observations about the person or people in the image (e.g., "Wearing a hat", "Smiling"). Do not guess names or identities.'),
-  interestingFact: z.string().describe('A general interesting fact about humans.'),
-});
-
-const OtherSchema = z.object({
-  subjectType: z.literal('other').describe('The type of subject identified.'),
-  commonName: z.string().describe('A name or description of the subject.'),
-  keyFeatures: z.array(z.string()).describe('A list of 3-5 distinct characteristics of the subject.'),
-  interestingFact: z.string().describe('An interesting fact about the subject.'),
+const OtherSubjectSchema = z.object({
+    commonName: z.string().describe('A name or description of the subject.'),
+    keyFeatures: z.array(z.string()).describe('A list of 3-5 distinct characteristics of the subject.'),
+    interestingFact: z.string().describe('An interesting fact about the subject.'),
 });
 
 const AnalyzeUploadedImageOutputSchema = z.object({
-  analysis: z.union([OrganismSchema, CarSchema, HumanSchema, OtherSchema])
+  analysis: z.union([OrganismSchema, OtherSubjectSchema])
 });
 export type AnalyzeUploadedImageOutput = z.infer<typeof AnalyzeUploadedImageOutputSchema>;
 
@@ -61,19 +44,15 @@ export async function analyzeUploadedImage(input: AnalyzeUploadedImageInput): Pr
   return analyzeUploadedImageFlow(input);
 }
 
-
 const analysisPrompt = ai.definePrompt({
   name: 'analysisPrompt',
   input: { schema: AnalyzeUploadedImageInputSchema },
   output: { schema: AnalyzeUploadedImageOutputSchema },
-  prompt: `You are an expert at identifying the primary subject in an image. Look at the provided image and classify the main subject into one of the following categories: 'organism' (for plants, animals, insects, fish, etc.), 'car', 'human', or 'other'.
+  prompt: `You are an expert at identifying the primary subject in an image. Analyze the provided image.
 
-Based on the classification, provide the required information.
+If the primary subject is a plant, animal, insect, or fish, you MUST provide its commonName, scientificName, family, species, a list of 3-5 keyFeatures, its usesSignificance ('N/A' if not applicable), and one interestingFact.
 
-- If the subject is an 'organism', you MUST provide its commonName, scientificName, family, species, a list of 3-5 keyFeatures, its usesSignificance, and one interestingFact.
-- If the subject is a 'car', you MUST identify its make and model as the commonName, provide 3-5 keyFeatures, and one interestingFact.
-- If the subject is a 'human', you MUST return general observations as keyFeatures, a general interesting fact about humans, and the commonName MUST be 'Human'. Do not guess names or identities.
-- If the subject is 'other', you MUST provide a descriptive commonName, 3-5 keyFeatures, and an interestingFact.
+If the subject is anything else, you MUST provide a descriptive commonName, 3-5 keyFeatures, and an interestingFact.
 
 Analyze the following image:
 Image: {{media url=imageDataUri}}`,
