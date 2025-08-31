@@ -139,19 +139,27 @@ const analyzeUploadedImageFlow = ai.defineFlow(
     const { subject } = subjectOutput;
     let analysis;
 
-    if (subject === 'organism') {
-      const { output } = await organismAnalysisPrompt(input);
-      analysis = output;
-    } else if (subject === 'car') {
-      const { output } = await carAnalysisPrompt(input);
-      analysis = output;
-    } else if (subject === 'human') {
-      const { output } = await humanAnalysisPrompt(input);
-      analysis = output;
-    } else {
+    try {
+      if (subject === 'organism') {
+        const { output } = await organismAnalysisPrompt(input);
+        analysis = output;
+      } else if (subject === 'car') {
+        const { output } = await carAnalysisPrompt(input);
+        analysis = output;
+      } else if (subject === 'human') {
+        const { output } = await humanAnalysisPrompt(input);
+        analysis = output;
+      } else {
+        const { output } = await otherAnalysisPrompt(input);
+        analysis = output;
+      }
+    } catch (e) {
+      // If a specific analysis fails, fall back to 'other'
+      console.error(`Analysis for subject '${subject}' failed, falling back to 'other'.`, e);
       const { output } = await otherAnalysisPrompt(input);
       analysis = output;
     }
+
 
     if (!analysis) {
       throw new Error('Analysis returned no output.');
