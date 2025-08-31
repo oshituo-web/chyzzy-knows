@@ -64,6 +64,7 @@ const chatWithBotFlow = ai.defineFlow(
 Your name is ChyzzyKnows.
 Answer the user's question about plants, animals, insects, or fish.
 You can see the history of the conversation, including images the user has uploaded. Use that context to answer follow-up questions.
+If you are asked a question about a previous image, use the information from the history to answer.
 Keep your answers concise, informative, and engaging.`,
       output: {
         schema: ChatWithBotOutputSchema,

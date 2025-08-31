@@ -123,7 +123,7 @@ export default function Home() {
         .map((m) => {
           if (m.type === 'user') {
             const content = m.content.startsWith('data:image')
-              ? [{ media: { url: m.content } }, { text: 'Uploaded Image' }]
+              ? [{ media: { url: m.content } }]
               : [{ text: m.content }];
             return { role: 'user' as const, content };
           }
@@ -173,7 +173,7 @@ export default function Home() {
     <div className="flex h-screen flex-col">
       <header className="border-b bg-card p-4 shadow-sm">
         <h1 className="text-center text-2xl font-bold tracking-tight text-primary">
-          chyzzyimagerecog
+          ChyzzyKnows
         </h1>
       </header>
 
