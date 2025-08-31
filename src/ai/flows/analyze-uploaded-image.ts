@@ -65,7 +65,7 @@ const subjectIdentifierPrompt = ai.definePrompt({
   name: 'subjectIdentifierPrompt',
   input: { schema: AnalyzeUploadedImageInputSchema },
   output: { schema: z.object({ subject: z.enum(['organism', 'car', 'human', 'other']) }) },
-  prompt: `You are an expert at identifying the primary subject in an image. Look at the provided image and classify the main subject into one of the following categories: 'organism' (for plants, animals, insects, fish, etc.), 'car', 'human', or 'other'.
+  prompt: `You are an expert at identifying the primary subject in an image. Look at the provided image and classify the main subject into one of the following categories: 'organism' (for plants, animals, insects, fish, etc.), 'car', 'human', or 'other'. If a person is clearly the main subject, you MUST classify it as 'human'.
 
 Analyze the following image:
 Image: {{media url=imageDataUri}}`
@@ -94,6 +94,22 @@ const carAnalysisPrompt = ai.definePrompt({
 Analyze the following image:
 Image: {{media url=imageDataUri}}`
 });
+
+const humanAnalysisPrompt = ai.definePrompt({
+  name: 'humanAnalysisPrompt',
+  input: { schema: AnalyzeUploadedImageInputSchema },
+  output: { schema: HumanSchema },
+  prompt: `You are an expert at observing people. Analyze the provided image of a person or people and return the required information.
+
+- You MUST return general observations as keyFeatures. Do not guess names or identities.
+- You MUST return a general interesting fact about humans.
+- The commonName MUST be 'Human'.
+- The subjectType MUST be 'human'.
+
+Analyze the following image:
+Image: {{media url=imageDataUri}}`
+});
+
 
 const otherAnalysisPrompt = ai.definePrompt({
   name: 'otherAnalysisPrompt',
@@ -130,12 +146,8 @@ const analyzeUploadedImageFlow = ai.defineFlow(
       const { output } = await carAnalysisPrompt(input);
       analysis = output;
     } else if (subject === 'human') {
-      analysis = {
-        subjectType: 'human',
-        commonName: 'Human',
-        keyFeatures: ['Social species', 'Bipedal', 'Tool user'],
-        interestingFact: 'The human brain is the most complex object known in the universe.'
-      } as z.infer<typeof HumanSchema>;
+      const { output } = await humanAnalysisPrompt(input);
+      analysis = output;
     } else {
       const { output } = await otherAnalysisPrompt(input);
       analysis = output;
