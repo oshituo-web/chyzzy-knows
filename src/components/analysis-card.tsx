@@ -114,7 +114,7 @@ export function AnalysisCard({ analysis }: AnalysisCardProps) {
 
       <Separator />
 
-      {analysis.subjectType === 'organism' && (
+      {analysis.subjectType === 'organism' && analysis.usesSignificance && (
         <>
           <div>
             <h4 className="font-semibold">Uses/Significance:</h4>
