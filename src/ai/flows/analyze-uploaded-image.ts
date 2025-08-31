@@ -61,22 +61,52 @@ export async function analyzeUploadedImage(input: AnalyzeUploadedImageInput): Pr
   return analyzeUploadedImageFlow(input);
 }
 
-const analyzeUploadedImagePrompt = ai.definePrompt({
-  name: 'analyzeUploadedImagePrompt',
-  input: {schema: AnalyzeUploadedImageInputSchema},
-  output: {schema: AnalyzeUploadedImageOutputSchema},
-  prompt: `You are an expert at identifying subjects in an image. Your task is to analyze the provided image and determine the primary subject.
-
-Based on the subject, you will format your response into one of the following categories: 'organism' (for plants, animals, insects, fish, etc.), 'car', 'human', or 'other'.
-
-- If the subject is an 'organism', you MUST provide its commonName, scientificName, family, species, a list of 3-5 keyFeatures, its usesSignificance, and one interestingFact.
-- If the subject is a 'car', you MUST identify its make and model as the commonName, provide 3-5 keyFeatures, and one interestingFact.
-- If the subject is a 'human', you MUST use "Human" as the commonName, list 3-5 general and respectful observations as keyFeatures (e.g., "wearing glasses," "smiling"), and provide a general interestingFact about humans. Do not attempt to identify, name, or make assumptions about the person.
-- If the subject does not fit into the above categories, you MUST classify it as 'other' and provide a descriptive commonName, 3-5 keyFeatures, and an interestingFact.
+const subjectIdentifierPrompt = ai.definePrompt({
+  name: 'subjectIdentifierPrompt',
+  input: { schema: AnalyzeUploadedImageInputSchema },
+  output: { schema: z.object({ subject: z.enum(['organism', 'car', 'human', 'other']) }) },
+  prompt: `You are an expert at identifying the primary subject in an image. Look at the provided image and classify the main subject into one of the following categories: 'organism' (for plants, animals, insects, fish, etc.), 'car', 'human', or 'other'.
 
 Analyze the following image:
-Image: {{media url=imageDataUri}}`,
+Image: {{media url=imageDataUri}}`
 });
+
+const organismAnalysisPrompt = ai.definePrompt({
+  name: 'organismAnalysisPrompt',
+  input: { schema: AnalyzeUploadedImageInputSchema },
+  output: { schema: OrganismSchema },
+  prompt: `You are an expert botanist and zoologist. Analyze the provided image of an organism and return the required information.
+
+- You MUST provide its commonName, scientificName, family, species, a list of 3-5 keyFeatures, its usesSignificance, and one interestingFact.
+
+Analyze the following image:
+Image: {{media url=imageDataUri}}`
+});
+
+const carAnalysisPrompt = ai.definePrompt({
+  name: 'carAnalysisPrompt',
+  input: { schema: AnalyzeUploadedImageInputSchema },
+  output: { schema: CarSchema },
+  prompt: `You are a car expert. Analyze the provided image of a car and return the required information.
+
+- You MUST identify its make and model as the commonName, provide 3-5 keyFeatures, and one interestingFact.
+
+Analyze the following image:
+Image: {{media url=imageDataUri}}`
+});
+
+const otherAnalysisPrompt = ai.definePrompt({
+  name: 'otherAnalysisPrompt',
+  input: { schema: AnalyzeUploadedImageInputSchema },
+  output: { schema: OtherSchema },
+  prompt: `You are an expert at identifying random objects. Analyze the provided image and return the required information.
+
+- You MUST provide a descriptive commonName, 3-5 keyFeatures, and an interestingFact.
+
+Analyze the following image:
+Image: {{media url=imageDataUri}}`
+});
+
 
 const analyzeUploadedImageFlow = ai.defineFlow(
   {
@@ -84,11 +114,37 @@ const analyzeUploadedImageFlow = ai.defineFlow(
     inputSchema: AnalyzeUploadedImageInputSchema,
     outputSchema: AnalyzeUploadedImageOutputSchema,
   },
-  async input => {
-    const {output} = await analyzeUploadedImagePrompt(input);
-    if (!output) {
+  async (input) => {
+    const { output: subjectOutput } = await subjectIdentifierPrompt(input);
+    if (!subjectOutput) {
+      throw new Error('Could not identify the subject type.');
+    }
+
+    const { subject } = subjectOutput;
+    let analysis;
+
+    if (subject === 'organism') {
+      const { output } = await organismAnalysisPrompt(input);
+      analysis = output;
+    } else if (subject === 'car') {
+      const { output } = await carAnalysisPrompt(input);
+      analysis = output;
+    } else if (subject === 'human') {
+      analysis = {
+        subjectType: 'human',
+        commonName: 'Human',
+        keyFeatures: ['Social species', 'Bipedal', 'Tool user'],
+        interestingFact: 'The human brain is the most complex object known in the universe.'
+      } as z.infer<typeof HumanSchema>;
+    } else {
+      const { output } = await otherAnalysisPrompt(input);
+      analysis = output;
+    }
+
+    if (!analysis) {
       throw new Error('Analysis returned no output.');
     }
-    return output;
+
+    return { analysis };
   }
 );
