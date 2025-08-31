@@ -18,7 +18,7 @@ export default function Home() {
       id: 'init',
       type: 'bot',
       content:
-        "Hello! I'm chyzzyimagerecog. Upload an image of a plant, animal, or insect, and I'll tell you about it.",
+        "Hello! I'm ChyzzyKnows. Upload an image of a plant, animal, or insect, and I'll tell you about it.",
     },
   ]);
   const [isLoading, setIsLoading] = useState(false);
@@ -82,7 +82,7 @@ export default function Home() {
     <div className="flex h-screen flex-col">
       <header className="border-b bg-card p-4 shadow-sm">
         <h1 className="text-center text-2xl font-bold tracking-tight text-primary">
-          chyzzyimagerecog
+          ChyzzyKnows
         </h1>
       </header>
 
