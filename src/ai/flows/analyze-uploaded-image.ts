@@ -69,10 +69,10 @@ const analyzeUploadedImagePrompt = ai.definePrompt({
 
 Based on the subject, you will format your response into one of the following categories: 'organism' (for plants, animals, insects, fish, etc.), 'car', 'human', or 'other'.
 
-- If the subject is an 'organism', provide its common name, scientific name, family, species, a list of 3-5 key features, its uses or significance, and one interesting fact.
-- If the subject is a 'car', identify its make and model as the common name, provide 3-5 key features, and one interesting fact.
-- If the subject is a 'human', use "Human" as the common name, list 3-5 general and respectful observations as key features (e.g., "wearing glasses," "smiling"), and provide a general interesting fact about humans. Do not attempt to identify, name, or make assumptions about the person.
-- If the subject does not fit into the above categories, classify it as 'other' and provide a descriptive name, 3-5 key features, and an interesting fact.
+- If the subject is an 'organism', you MUST provide its commonName, scientificName, family, species, a list of 3-5 keyFeatures, its usesSignificance, and one interestingFact.
+- If the subject is a 'car', you MUST identify its make and model as the commonName, provide 3-5 keyFeatures, and one interestingFact.
+- If the subject is a 'human', you MUST use "Human" as the commonName, list 3-5 general and respectful observations as keyFeatures (e.g., "wearing glasses," "smiling"), and provide a general interestingFact about humans. Do not attempt to identify, name, or make assumptions about the person.
+- If the subject does not fit into the above categories, you MUST classify it as 'other' and provide a descriptive commonName, 3-5 keyFeatures, and an interestingFact.
 
 Analyze the following image:
 Image: {{media url=imageDataUri}}`,
@@ -86,6 +86,9 @@ const analyzeUploadedImageFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await analyzeUploadedImagePrompt(input);
-    return output!;
+    if (!output) {
+      throw new Error('Analysis returned no output.');
+    }
+    return output;
   }
 );
