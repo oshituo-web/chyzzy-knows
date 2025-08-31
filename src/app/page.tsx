@@ -77,7 +77,7 @@ export default function Home() {
         const { audioDataUri } = await readAloudAction({ textToRead });
         setMessages((prev) =>
           prev.map((m) =>
-            m.id === botMessageId ? { ...m, audioDataUri } : m
+            m.id === botMessageId ? { ...m, audioDataUri, audioPlaying: true } : m
           )
         );
       } catch (error) {
@@ -131,9 +131,7 @@ export default function Home() {
             const text =
               typeof m.content === 'string'
                 ? m.content
-                : createTextToRead(
-                    m.content as AnalyzeUploadedImageOutput['analysis']
-                  );
+                : `This is my analysis of the previous image: ${JSON.stringify(m.content)}`;
             return { role: 'model' as const, content: [{ text }] };
           }
           return null;
@@ -153,7 +151,7 @@ export default function Home() {
 
       const { audioDataUri } = await readAloudAction({ textToRead: response });
       setMessages((prev) =>
-        prev.map((m) => (m.id === botMessageId ? { ...m, audioDataUri } : m))
+        prev.map((m) => (m.id === botMessageId ? { ...m, audioDataUri, audioPlaying: true } : m))
       );
     } catch (error) {
       console.error(error);
@@ -177,83 +175,97 @@ export default function Home() {
         </h1>
       </header>
 
-      <main className="flex-1 overflow-hidden">
-        <ScrollArea className="h-full" ref={scrollAreaRef}>
-          <div className="mx-auto max-w-4xl p-4 md:p-8">
-            <div className="space-y-8">
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`flex items-start gap-4 ${
-                    message.type === 'user' ? 'justify-end' : ''
-                  }`}
-                >
-                  {message.type !== 'user' && (
-                    <Avatar className="h-9 w-9 border">
-                      <AvatarFallback>
-                        <Bot className="h-5 w-5" />
-                      </AvatarFallback>
-                    </Avatar>
-                  )}
-
-                  <div
-                    className={`max-w-md rounded-xl px-4 py-3 shadow-md ${
-                      message.type === 'user'
-                        ? 'rounded-br-none bg-primary text-primary-foreground'
-                        : 'rounded-bl-none bg-card'
-                    }`}
-                  >
-                    {message.type === 'loading' && (
-                      <div className="flex items-center space-x-2">
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                        <span>Thinking...</span>
-                      </div>
-                    )}
-                    {message.type === 'user' &&
-                      (message.content.startsWith('data:image') ? (
-                        <Image
-                          src={message.content}
-                          alt="User upload"
-                          width={200}
-                          height={200}
-                          className="rounded-lg"
-                          data-ai-hint="user upload"
-                        />
-                      ) : (
-                        <p>{message.content}</p>
-                      ))}
-                    {message.type === 'bot' && (
-                      <>
-                        {typeof message.content === 'string' ? (
-                          <>
-                           <p>{message.content}</p>
-                           {message.audioDataUri && <audio src={message.audioDataUri} autoPlay className="hidden" />}
-                          </>
-                        ) : (
-                          <AnalysisCard
-                            analysis={
-                              message.content as AnalyzeUploadedImageOutput['analysis']
-                            }
-                            audioDataUri={message.audioDataUri}
-                          />
-                        )}
-                      </>
-                    )}
+      <ImageUploader onImageSelect={handleImageUpload} disabled={isLoading}>
+        {(isDragActive) => (
+          <main className="flex-1 overflow-hidden">
+             {isDragActive && (
+                <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
+                  <div className="flex flex-col items-center gap-4 rounded-lg border-2 border-dashed border-primary p-12">
+                    <UploadCloud className="h-16 w-16 text-primary" />
+                    <p className="text-2xl font-semibold text-primary">Drop image to analyze</p>
                   </div>
-
-                  {message.type === 'user' && (
-                    <Avatar className="h-9 w-9 border">
-                      <AvatarFallback>
-                        <User className="h-5 w-5" />
-                      </AvatarFallback>
-                    </Avatar>
-                  )}
                 </div>
-              ))}
-            </div>
-          </div>
-        </ScrollArea>
-      </main>
+              )}
+            <ScrollArea className="h-full" ref={scrollAreaRef}>
+              <div className="mx-auto max-w-4xl p-4 md:p-8">
+                <div className="space-y-8">
+                  {messages.map((message) => (
+                    <div
+                      key={message.id}
+                      className={`flex items-start gap-4 ${
+                        message.type === 'user' ? 'justify-end' : ''
+                      }`}
+                    >
+                      {message.type !== 'user' && (
+                        <Avatar className="h-9 w-9 border">
+                          <AvatarFallback>
+                            <Bot className="h-5 w-5" />
+                          </AvatarFallback>
+                        </Avatar>
+                      )}
+
+                      <div
+                        className={`max-w-md rounded-xl px-4 py-3 shadow-md ${
+                          message.type === 'user'
+                            ? 'rounded-br-none bg-primary text-primary-foreground'
+                            : 'rounded-bl-none bg-card'
+                        }`}
+                      >
+                        {message.type === 'loading' && (
+                          <div className="flex items-center space-x-2">
+                            <Loader2 className="h-5 w-5 animate-spin" />
+                            <span>Thinking...</span>
+                          </div>
+                        )}
+                        {message.type === 'user' &&
+                          (message.content.startsWith('data:image') ? (
+                            <Image
+                              src={message.content}
+                              alt="User upload"
+                              width={200}
+                              height={200}
+                              className="rounded-lg"
+                              data-ai-hint="user upload"
+                            />
+                          ) : (
+                            <p>{message.content}</p>
+                          ))}
+                        {message.type === 'bot' && (
+                          <>
+                            {typeof message.content === 'string' ? (
+                              <>
+                               <p>{message.content}</p>
+                               {message.audioDataUri && message.audioPlaying && <audio src={message.audioDataUri} autoPlay className="hidden" onEnded={() => setMessages(prev => prev.map(m => m.id === message.id ? {...m, audioPlaying: false} : m))} />}
+                              </>
+                            ) : (
+                              <AnalysisCard
+                                analysis={
+                                  message.content as AnalyzeUploadedImageOutput['analysis']
+                                }
+                                audioDataUri={message.audioDataUri}
+                                audioPlaying={message.audioPlaying}
+                                onAudioEnd={() => setMessages(prev => prev.map(m => m.id === message.id ? {...m, audioPlaying: false} : m))}
+                              />
+                            )}
+                          </>
+                        )}
+                      </div>
+
+                      {message.type === 'user' && (
+                        <Avatar className="h-9 w-9 border">
+                          <AvatarFallback>
+                            <User className="h-5 w-5" />
+                          </AvatarFallback>
+                        </Avatar>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </ScrollArea>
+          </main>
+        )}
+      </ImageUploader>
 
       <footer className="border-t bg-background p-4">
         <div className="mx-auto max-w-4xl">
@@ -273,9 +285,11 @@ export default function Home() {
                 disabled={isLoading}
               />
               <div className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-2">
-                <ImageUploader onImageSelect={handleImageUpload} disabled={isLoading}>
-                  <UploadCloud className="h-5 w-5 text-muted-foreground transition-colors hover:text-primary" />
-                </ImageUploader>
+                 <ImageUploader onImageSelect={handleImageUpload} disabled={isLoading}>
+                    {(isDragActive) => (
+                        <UploadCloud className="h-5 w-5 text-muted-foreground transition-colors hover:text-primary" />
+                    )}
+                 </ImageUploader>
                 <Button type="submit" size="icon" disabled={isLoading || !inputValue.trim()} className="h-8 w-8 rounded-full">
                   <Send className="h-4 w-4" />
                 </Button>

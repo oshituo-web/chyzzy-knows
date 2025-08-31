@@ -11,6 +11,7 @@ export type BotMessage = {
   type: 'bot';
   content: AnalyzeUploadedImageOutput['analysis'] | string; // Analysis object or a simple string
   audioDataUri?: string; // Optional audio data for TTS
+  audioPlaying?: boolean;
 };
 
 export type LoadingMessage = {

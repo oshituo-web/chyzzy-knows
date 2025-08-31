@@ -7,12 +7,14 @@ import { Separator } from './ui/separator';
 interface AnalysisCardProps {
   analysis: AnalyzeUploadedImageOutput['analysis'];
   audioDataUri?: string;
+  audioPlaying?: boolean;
+  onAudioEnd?: () => void;
 }
 
-export function AnalysisCard({ analysis, audioDataUri }: AnalysisCardProps) {
+export function AnalysisCard({ analysis, audioDataUri, audioPlaying, onAudioEnd }: AnalysisCardProps) {
   return (
     <div className="flex flex-col space-y-3 text-sm">
-      {audioDataUri && <audio src={audioDataUri} autoPlay className="hidden" />}
+      {audioDataUri && audioPlaying && <audio src={audioDataUri} autoPlay className="hidden" onEnded={onAudioEnd} />}
       <p>
         It looks like you've found a{' '}
         <strong className="font-semibold text-primary">

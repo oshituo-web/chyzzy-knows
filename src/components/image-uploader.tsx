@@ -1,13 +1,13 @@
 'use client';
 
-import { useRef, type DragEvent, type ChangeEvent, type ReactNode } from 'react';
+import { useRef, type DragEvent, type ChangeEvent, type ReactNode, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
 interface ImageUploaderProps {
   onImageSelect: (file: File) => void;
   disabled?: boolean;
-  children: ReactNode;
+  children: (isDragActive: boolean) => ReactNode;
   className?: string;
 }
 
@@ -16,6 +16,7 @@ const SUPPORTED_FORMATS = ['image/jpeg', 'image/png', 'image/webp'];
 export function ImageUploader({ onImageSelect, disabled, children, className }: ImageUploaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const [isDragActive, setIsDragActive] = useState(false);
 
   const handleFileValidation = (file: File): boolean => {
     if (!SUPPORTED_FORMATS.includes(file.type)) {
@@ -32,11 +33,15 @@ export function ImageUploader({ onImageSelect, disabled, children, className }: 
   const handleDragEnter = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!disabled) {
+      setIsDragActive(true);
+    }
   };
 
   const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
+    setIsDragActive(false);
   };
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
@@ -47,6 +52,7 @@ export function ImageUploader({ onImageSelect, disabled, children, className }: 
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
+    setIsDragActive(false);
     if (disabled) return;
 
     const file = e.dataTransfer.files?.[0];
@@ -79,7 +85,7 @@ export function ImageUploader({ onImageSelect, disabled, children, className }: 
       onDragOver={handleDragOver}
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
-      className={cn('relative cursor-pointer', className)}
+      className={cn('relative', {'cursor-pointer': !isDragActive}, className)}
     >
       <input
         type="file"
@@ -89,7 +95,7 @@ export function ImageUploader({ onImageSelect, disabled, children, className }: 
         accept={SUPPORTED_FORMATS.join(',')}
         disabled={disabled}
       />
-      {children}
+      {children(isDragActive)}
     </div>
   );
 }
