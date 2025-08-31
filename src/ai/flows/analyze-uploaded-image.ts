@@ -61,66 +61,22 @@ export async function analyzeUploadedImage(input: AnalyzeUploadedImageInput): Pr
   return analyzeUploadedImageFlow(input);
 }
 
-const subjectIdentifierPrompt = ai.definePrompt({
-  name: 'subjectIdentifierPrompt',
+
+const analysisPrompt = ai.definePrompt({
+  name: 'analysisPrompt',
   input: { schema: AnalyzeUploadedImageInputSchema },
-  output: { schema: z.object({ subject: z.enum(['organism', 'car', 'human', 'other']) }) },
-  prompt: `You are an expert at identifying the primary subject in an image. Look at the provided image and classify the main subject into one of the following categories: 'organism' (for plants, animals, insects, fish, etc.), 'car', 'human', or 'other'. If a person is clearly the main subject, you MUST classify it as 'human'.
+  output: { schema: AnalyzeUploadedImageOutputSchema },
+  prompt: `You are an expert at identifying the primary subject in an image. Look at the provided image and classify the main subject into one of the following categories: 'organism' (for plants, animals, insects, fish, etc.), 'car', 'human', or 'other'.
+
+Based on the classification, provide the required information.
+
+- If the subject is an 'organism', you MUST provide its commonName, scientificName, family, species, a list of 3-5 keyFeatures, its usesSignificance, and one interestingFact.
+- If the subject is a 'car', you MUST identify its make and model as the commonName, provide 3-5 keyFeatures, and one interestingFact.
+- If the subject is a 'human', you MUST return general observations as keyFeatures, a general interesting fact about humans, and the commonName MUST be 'Human'. Do not guess names or identities.
+- If the subject is 'other', you MUST provide a descriptive commonName, 3-5 keyFeatures, and an interestingFact.
 
 Analyze the following image:
-Image: {{media url=imageDataUri}}`
-});
-
-const organismAnalysisPrompt = ai.definePrompt({
-  name: 'organismAnalysisPrompt',
-  input: { schema: AnalyzeUploadedImageInputSchema },
-  output: { schema: OrganismSchema },
-  prompt: `You are an expert botanist and zoologist. Analyze the provided image of an organism and return the required information.
-
-- You MUST provide its commonName, scientificName, family, species, a list of 3-5 keyFeatures, its usesSignificance, and one interestingFact.
-
-Analyze the following image:
-Image: {{media url=imageDataUri}}`
-});
-
-const carAnalysisPrompt = ai.definePrompt({
-  name: 'carAnalysisPrompt',
-  input: { schema: AnalyzeUploadedImageInputSchema },
-  output: { schema: CarSchema },
-  prompt: `You are a car expert. Analyze the provided image of a car and return the required information.
-
-- You MUST identify its make and model as the commonName, provide 3-5 keyFeatures, and one interestingFact.
-
-Analyze the following image:
-Image: {{media url=imageDataUri}}`
-});
-
-const humanAnalysisPrompt = ai.definePrompt({
-  name: 'humanAnalysisPrompt',
-  input: { schema: AnalyzeUploadedImageInputSchema },
-  output: { schema: HumanSchema },
-  prompt: `You are an expert at observing people. Analyze the provided image of a person or people and return the required information.
-
-- You MUST return general observations as keyFeatures. Do not guess names or identities.
-- You MUST return a general interesting fact about humans.
-- The commonName MUST be 'Human'.
-- The subjectType MUST be 'human'.
-
-Analyze the following image:
-Image: {{media url=imageDataUri}}`
-});
-
-
-const otherAnalysisPrompt = ai.definePrompt({
-  name: 'otherAnalysisPrompt',
-  input: { schema: AnalyzeUploadedImageInputSchema },
-  output: { schema: OtherSchema },
-  prompt: `You are an expert at identifying random objects. Analyze the provided image and return the required information.
-
-- You MUST provide a descriptive commonName, 3-5 keyFeatures, and an interestingFact.
-
-Analyze the following image:
-Image: {{media url=imageDataUri}}`
+Image: {{media url=imageDataUri}}`,
 });
 
 
@@ -131,40 +87,10 @@ const analyzeUploadedImageFlow = ai.defineFlow(
     outputSchema: AnalyzeUploadedImageOutputSchema,
   },
   async (input) => {
-    const { output: subjectOutput } = await subjectIdentifierPrompt(input);
-    if (!subjectOutput) {
-      throw new Error('Could not identify the subject type.');
+    const { output } = await analysisPrompt(input);
+    if (!output) {
+      throw new Error('Analysis failed to return a result.');
     }
-
-    const { subject } = subjectOutput;
-    let analysis;
-
-    try {
-      if (subject === 'organism') {
-        const { output } = await organismAnalysisPrompt(input);
-        analysis = output;
-      } else if (subject === 'car') {
-        const { output } = await carAnalysisPrompt(input);
-        analysis = output;
-      } else if (subject === 'human') {
-        const { output } = await humanAnalysisPrompt(input);
-        analysis = output;
-      } else {
-        const { output } = await otherAnalysisPrompt(input);
-        analysis = output;
-      }
-    } catch (e) {
-      // If a specific analysis fails, fall back to 'other'
-      console.error(`Analysis for subject '${subject}' failed, falling back to 'other'.`, e);
-      const { output } = await otherAnalysisPrompt(input);
-      analysis = output;
-    }
-
-
-    if (!analysis) {
-      throw new Error('Analysis returned no output.');
-    }
-
-    return { analysis };
+    return output;
   }
 );
