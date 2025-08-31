@@ -9,14 +9,29 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { MessageData } from 'genkit';
+
+const ChatMessageSchema = z.object({
+  role: z.enum(['user', 'model']),
+  content: z.array(
+    z.object({
+      text: z.string().optional(),
+      media: z.object({ url: z.string() }).optional(),
+    })
+  ),
+});
 
 const ChatWithBotInputSchema = z.object({
-  query: z.string().describe('The user\'s question about an organism.'),
+  history: z
+    .array(ChatMessageSchema)
+    .optional()
+    .describe('The chat history.'),
+  query: z.string().describe("The user's question about an organism."),
 });
 export type ChatWithBotInput = z.infer<typeof ChatWithBotInputSchema>;
 
 const ChatWithBotOutputSchema = z.object({
-  response: z.string().describe('The bot\'s answer to the user\'s question.'),
+  response: z.string().describe("The bot's answer to the user's question."),
 });
 export type ChatWithBotOutput = z.infer<typeof ChatWithBotOutputSchema>;
 
@@ -26,27 +41,35 @@ export async function chatWithBot(
   return chatWithBotFlow(input);
 }
 
-const chatPrompt = ai.definePrompt({
-  name: 'chatPrompt',
-  input: { schema: ChatWithBotInputSchema },
-  output: { schema: ChatWithBotOutputSchema },
-  prompt: `You are an expert biologist and nature guide.
-Your name is ChyzzyKnows.
-Answer the user's question about plants, animals, insects, or fish.
-Keep your answers concise, informative, and engaging.
-
-Question: {{{query}}}
-Answer:`,
-});
-
 const chatWithBotFlow = ai.defineFlow(
   {
     name: 'chatWithBotFlow',
     inputSchema: ChatWithBotInputSchema,
     outputSchema: ChatWithBotOutputSchema,
   },
-async (input) => {
-    const { output } = await chatPrompt(input);
+  async (input) => {
+    const { history, query } = input;
+
+    // Convert our simplified history format to what Genkit expects for `generate`.
+    const genkitHistory = (history || []).map((message) => ({
+      role: message.role,
+      content: message.content,
+    }));
+
+    const { output } = await ai.generate({
+      model: 'googleai/gemini-2.5-flash',
+      prompt: query,
+      history: genkitHistory as MessageData[],
+      system: `You are an expert biologist and nature guide.
+Your name is ChyzzyKnows.
+Answer the user's question about plants, animals, insects, or fish.
+You can see the history of the conversation, including images the user has uploaded. Use that context to answer follow-up questions.
+Keep your answers concise, informative, and engaging.`,
+      output: {
+        schema: ChatWithBotOutputSchema,
+      },
+    });
+
     if (!output) {
       throw new Error('Chat failed to return a result.');
     }

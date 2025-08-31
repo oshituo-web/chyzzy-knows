@@ -117,7 +117,31 @@ export default function Home() {
     setMessages((prev) => [...prev, userMessage, loadingMessage]);
 
     try {
-      const { response } = await chatWithBotAction({ query });
+      // Create history for the AI
+      const history = messages
+        .filter((m) => m.type !== 'loading' && m.id !== 'init')
+        .map((m) => {
+          if (m.type === 'user') {
+            const content = m.content.startsWith('data:image')
+              ? [{ media: { url: m.content } }, { text: 'Uploaded Image' }]
+              : [{ text: m.content }];
+            return { role: 'user' as const, content };
+          }
+          if (m.type === 'bot') {
+            const text =
+              typeof m.content === 'string'
+                ? m.content
+                : createTextToRead(
+                    m.content as AnalyzeUploadedImageOutput['analysis']
+                  );
+            return { role: 'model' as const, content: [{ text }] };
+          }
+          return null;
+        })
+        .filter(Boolean) as { role: 'user' | 'model'; content: any[] }[];
+
+
+      const { response } = await chatWithBotAction({ history, query });
       const botMessageId = crypto.randomUUID();
 
       const botMessage: Message = {

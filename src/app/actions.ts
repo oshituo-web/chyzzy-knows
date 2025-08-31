@@ -59,7 +59,19 @@ export async function readAloudAction(
   }
 }
 
+const ChatMessageSchema = z.object({
+  role: z.enum(['user', 'model']),
+  content: z.array(
+    z.object({
+      text: z.string().optional(),
+      media: z.object({ url: z.string() }).optional(),
+    })
+  ),
+});
+
+
 const chatSchema = z.object({
+  history: z.array(ChatMessageSchema).optional(),
   query: z.string().min(1),
 });
 
